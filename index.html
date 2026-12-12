@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>AI業務自動化診断｜3分でわかる、AIに任せられる仕事</title>
+<title>AI人手診断｜御社の手作業は何人分？</title>
+<meta name="claude:search" content="スマホで1分ほど答える、中小企業向けのAI人手診断ページ。業務ごとの週あたりの作業時間を選ぶと、手作業が何人分にあたるか、AIに任せると何人分の時間が空くかを幅で表示します。紺と金の落ち着いた配色の、質問を1つずつ選んでいく診断フォームです。">
 <script>
 /* =====================================================================
    CONFIG — ここの値を変えるだけで差し替えられます
@@ -12,64 +13,40 @@
 const CONFIG = {
   // 申込ボタンの遷移先（外部フォーム or LINE のURL）。未確定のあいだは "#"
   ctaUrl: "#",
-  // true なら申込先を新しいタブで開く
   ctaNewTab: true,
-
-  // 個別相談の形： "free"（無料枠）か "paid"（有料セッション）
-  consultationType: "free",
-  consultation: {
-    free: {
-      badge: "無料・30分",
-      name: "ロードマップ作成セッション",
-      note: "オンライン・対面どちらでも。売り込みの場ではなく、御社の業務を一緒に整理する時間です。"
-    },
-    paid: {
-      badge: "個別セッション",
-      name: "ロードマップ作成セッション",
-      note: "御社の業務を棚卸しし、どこから・どの順番で進めるかを一緒に設計します。"
-    }
-  },
-  ctaHeading: "御社専用のロードマップは、個別相談で一緒に作ります",
+  ctaBadge: "無料・30分",
+  ctaHeading: "空く人数を、御社の実際の業務で確かめませんか",
+  ctaNote: "業務を一緒に棚卸しして、どの作業から任せるかと、本当に空く時間を試算します。オンライン・対面どちらでも。",
   ctaButton: "個別相談を申し込む",
   ctaSub: "申込フォームへ移動します（この診断では個人情報をお預かりしていません）",
   // ctaUrl が "#" のあいだは、ボタンの代わりにこの文を出す
   ctaNoUrlText: "この画面をスクリーンショットで保存して、坂本までお見せください。日程はその場で決められます。",
 
-  // バックエンドの価格表示（未確定のため既定は非表示）
-  pricing: {
-    show: false,
-    taxNote: "",                         // 例: "（税別）"
-    // 公開ページのソースから見えるので、出すと決めるまで空にしておく（金額の正本は 集客フロー設計.md）
-    initial: { label: "初期構築", price: "", note: "" },
-    monthly: { label: "月額伴走", price: "", note: "" }
-  },
-
   // 試算の前提
-  hourlyWage: 1500,
+  hoursPerPerson: 160,   // 1人分＝月160時間
+  weeksPerMonth: 4.3,
+  hourlyWage: 1500,      // 人件費の換算（円/時）
 
-  // 監修表記。2026-12-10 中島さん・ヒデさんの了承済み
-  credit: "監修：ヴァリアモーレ安芸 AI顧問／合同会社アイディアリアル 坂本健太",
-
-  disclaimer: "簡易試算です。実際の効果は業務内容により変わります。"
+  credit: "監修：ヴァリアモーレ安芸 AI顧問／合同会社アイディアリアル 坂本健太"
 };
 </script>
 <style>
   :root{
+    color-scheme:light;
     --navy:#14284b; --navy-2:#1f3a66; --ink:#1d2433; --sub:#5b6577; --line:#dfe3ea;
-    --bg:#f5f6f8; --card:#ffffff; --accent:#b8873a; --accent-soft:#f6efe3; --ok:#2f6f5e;
+    --bg:#f5f6f8; --card:#ffffff; --accent:#b8873a; --gold:#f0d39c; --accent-soft:#f6efe3;
     --radius:14px;
   }
-  *{box-sizing:border-box;margin:0;padding:0}
+  *{box-sizing:border-box;margin:0;padding:0;min-width:0}
   html{-webkit-text-size-adjust:100%}
   body{
     font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI","Meiryo",sans-serif;
     color:var(--ink); background:var(--bg); line-height:1.7; font-size:16px;
-    min-height:100vh; padding-bottom:env(safe-area-inset-bottom);
+    min-height:100vh; padding-bottom:env(safe-area-inset-bottom); overflow-x:clip;
   }
-  .wrap{max-width:560px;margin:0 auto;padding:20px 18px 48px}
+  .wrap{max-width:560px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 18px 48px}
   header.top{display:flex;align-items:center;justify-content:space-between;padding:4px 0 14px}
-  .brand{font-size:12px;letter-spacing:.08em;color:var(--navy);font-weight:700}
-  .brand span{display:block;font-weight:400;color:var(--sub);letter-spacing:.02em}
+  .brand{font-size:12px;letter-spacing:.06em;color:var(--navy);font-weight:700}
   .step-count{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
   .progress{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin-bottom:22px}
   .progress i{display:block;height:100%;width:0;background:var(--navy);transition:width .3s ease}
@@ -77,30 +54,36 @@ const CONFIG = {
   .screen{display:none;animation:fade .25s ease}
   .screen.active{display:block}
   @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.screen{animation:none}.progress i{transition:none}}
 
   /* intro */
   .hero{background:var(--navy);color:#fff;border-radius:var(--radius);padding:30px 22px 26px}
-  .hero .kicker{font-size:12px;letter-spacing:.12em;color:#cdd6e6;margin-bottom:10px}
-  .hero h1{font-size:24px;line-height:1.45;font-weight:700;margin-bottom:14px}
-  .hero p{font-size:14.5px;color:#e3e8f1}
-  .meta{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 4px}
-  .meta span{font-size:12px;border:1px solid rgba(255,255,255,.35);border-radius:20px;padding:3px 10px;color:#fff}
-  .note-small{font-size:12px;color:var(--sub);margin-top:14px}
+  .hero .kicker{font-size:13px;color:#cdd6e6;margin-bottom:10px}
+  .hero h1{font-size:28px;line-height:1.4;font-weight:700;margin-bottom:14px}
+  .hero h1 b{color:var(--gold)}
+  .hero p{font-size:15px;color:#e3e8f1}
+  .hero .people{display:flex;gap:6px;margin:18px 0 4px}
+  .meta{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 0}
+  .meta span{font-size:12.5px;border:1px solid rgba(255,255,255,.35);border-radius:20px;padding:3px 10px;color:#fff}
+  .note-small{font-size:13px;color:var(--sub);margin-top:14px}
 
   /* question */
-  .q-label{font-size:12px;color:var(--accent);font-weight:700;letter-spacing:.08em;margin-bottom:6px}
+  .q-label{font-size:13px;color:var(--accent);font-weight:700;margin-bottom:6px}
   .q-title{font-size:20px;font-weight:700;line-height:1.5;margin-bottom:6px}
-  .q-help{font-size:13px;color:var(--sub);margin-bottom:16px}
+  .q-help{font-size:13.5px;color:var(--sub);margin-bottom:16px}
+  .q-ex{font-size:13px;color:var(--sub);background:var(--card);border:1px dashed var(--line);border-radius:10px;padding:8px 12px;margin-bottom:14px}
   .options{display:grid;gap:10px}
   .opt{
     width:100%;text-align:left;font:inherit;font-size:16px;color:var(--ink);
     background:var(--card);border:1.5px solid var(--line);border-radius:12px;
-    padding:15px 16px;min-height:54px;cursor:pointer;display:flex;align-items:center;gap:12px;
+    padding:14px 16px;min-height:52px;cursor:pointer;display:flex;align-items:center;gap:12px;
     transition:border-color .15s,background .15s;-webkit-tap-highlight-color:transparent;
   }
   .opt:hover{border-color:#b9c2d3}
+  .opt:focus-visible,.btn:focus-visible,.again:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   .opt .mark{flex:0 0 20px;height:20px;border:1.5px solid #b9c2d3;border-radius:50%;display:grid;place-items:center}
-  .opt.multi .mark{border-radius:5px}
+  .opt .lab{flex:1}
+  .opt .sub{font-size:12.5px;color:var(--sub);white-space:nowrap}
   .opt.selected{border-color:var(--navy);background:#eef2f8}
   .opt.selected .mark{background:var(--navy);border-color:var(--navy)}
   .opt.selected .mark::after{content:"";width:6px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
@@ -111,391 +94,331 @@ const CONFIG = {
     border:none;min-height:54px;-webkit-tap-highlight-color:transparent;text-decoration:none;
     display:inline-flex;align-items:center;justify-content:center;text-align:center;
   }
-  .btn-primary{background:var(--navy);color:#fff;flex:1}
-  .btn-primary:disabled{background:#aab3c3;cursor:not-allowed}
-  .btn-ghost{background:transparent;color:var(--sub);border:1.5px solid var(--line);flex:0 0 auto}
+  .btn-ghost{background:transparent;color:var(--sub);border:1.5px solid var(--line)}
   .btn-start{width:100%;margin-top:22px;background:var(--accent);color:#fff}
 
+  /* people icons */
+  .pp{position:relative;width:26px;height:34px;flex:none}
+  .pp svg{position:absolute;inset:0;width:26px;height:34px}
+  .pp .clip{position:absolute;inset:0;overflow:hidden}
+  .pp .clip svg{width:26px}
+  .prow{display:flex;flex-wrap:wrap;gap:4px 5px;align-items:flex-end}
+
   /* result */
-  .res-head{background:var(--navy);color:#fff;border-radius:var(--radius);padding:26px 22px}
-  .res-head .kicker{font-size:12px;letter-spacing:.12em;color:#cdd6e6;margin-bottom:8px}
-  .res-head h2{font-size:19px;line-height:1.6;font-weight:700}
-  .res-head h2 b{font-size:30px;color:#f0d39c;font-variant-numeric:tabular-nums;padding:0 2px}
-  .res-head .nw{white-space:nowrap}
-  .res-head .disc{font-size:12px;color:#cdd6e6;margin-top:12px;border-top:1px solid rgba(255,255,255,.2);padding-top:10px}
+  .res-head{background:var(--navy);color:#fff;border-radius:var(--radius);padding:24px 20px 20px}
+  .res-head .kicker{font-size:13px;color:#cdd6e6;margin-bottom:4px}
+  .res-block{padding:12px 0}
+  .res-block + .res-block{border-top:1px solid rgba(255,255,255,.18)}
+  .res-block .lbl{font-size:14px;color:#e3e8f1}
+  .res-block .big{font-size:17px;font-weight:700;line-height:1.5;margin:2px 0 10px}
+  .res-block .big b{font-size:34px;font-variant-numeric:tabular-nums;padding:0 2px;line-height:1.2}
+  .res-block.free .big b{color:var(--gold)}
+  .res-block .yen{font-size:14px;color:#e3e8f1;margin-top:8px}
+  .res-block .yen b{font-size:20px;color:#fff;font-variant-numeric:tabular-nums}
+  .verdict{background:rgba(255,255,255,.08);border-radius:10px;padding:12px 14px;font-size:14.5px;margin-top:4px}
+  .verdict b{color:var(--gold)}
 
   .card{background:var(--card);border-radius:var(--radius);padding:22px 20px;margin-top:14px;border:1px solid var(--line)}
-  .card h3{font-size:16px;color:var(--navy);margin-bottom:14px;display:flex;align-items:center;gap:8px}
-  .card h3 .n{font-size:11px;background:var(--accent-soft);color:var(--accent);border-radius:20px;padding:2px 9px;font-weight:700}
-  .top3{list-style:none;display:grid;gap:12px}
-  .top3 li{border-left:3px solid var(--navy);padding:2px 0 2px 12px}
-  .top3 .t{font-weight:700;font-size:15px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
-  .top3 .h{font-size:13px;color:var(--navy);white-space:nowrap;font-variant-numeric:tabular-nums}
-  .top3 .d{font-size:14px;color:var(--sub);margin-top:2px}
-  .top3 li.extra{border-left-color:var(--accent)}
-  .top3 li.extra .h{color:var(--accent)}
-  .comments{list-style:none;display:grid;gap:10px}
-  .comments li{font-size:14px;padding:12px 14px;background:var(--bg);border-radius:10px}
-  .comments li b{display:block;font-size:12px;color:var(--sub);font-weight:700;margin-bottom:2px}
-  .future{font-size:15px}
+  .card h3{font-size:16.5px;color:var(--navy);margin-bottom:14px}
+  .rows{list-style:none;display:grid;gap:14px}
+  .rows .t{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-weight:700;font-size:15px}
+  .rows .t .h{font-size:13px;color:var(--navy);white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
+  .bar{position:relative;height:10px;background:var(--bg);border-radius:6px;margin:6px 0 4px;overflow:hidden}
+  .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+  .bar .all{background:#d3d9e4}
+  .bar .hi{background:#e6cf9f}
+  .bar .lo{background:var(--accent)}
+  .rows .d{font-size:13.5px;color:var(--sub)}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--sub);margin-bottom:14px}
+  .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+  .comment{font-size:14.5px;padding:12px 14px;background:var(--bg);border-radius:10px}
+  .comment b{display:block;font-size:13px;color:var(--sub);margin-bottom:2px}
 
-  .road{list-style:none;counter-reset:r;display:grid;gap:0}
+  .road{list-style:none;counter-reset:r;display:grid}
   .road li{position:relative;padding:0 0 18px 44px}
   .road li:last-child{padding-bottom:0}
   .road li::before{counter-increment:r;content:counter(r);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center}
   .road li:not(:last-child)::after{content:"";position:absolute;left:14px;top:32px;bottom:2px;width:2px;background:var(--line)}
   .road .t{font-weight:700;font-size:15px}
   .road .d{font-size:13.5px;color:var(--sub)}
-  .road .p{font-size:12.5px;color:var(--accent);font-weight:700;margin-top:2px}
-
-  .boundary{font-size:13.5px;color:var(--ink);background:var(--accent-soft);border-radius:10px;padding:14px;margin-top:14px}
 
   .cta{background:var(--card);border:2px solid var(--navy);border-radius:var(--radius);padding:24px 20px;margin-top:18px;text-align:center}
-  .cta .badge{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--accent);border-radius:20px;padding:3px 12px;margin-bottom:10px}
+  .cta .badge{display:inline-block;font-size:12.5px;font-weight:700;color:#fff;background:var(--accent);border-radius:20px;padding:3px 12px;margin-bottom:10px}
   .cta h3{font-size:18px;line-height:1.55;color:var(--navy);margin-bottom:8px}
   .cta .cn{font-size:14px;color:var(--sub);margin-bottom:16px;text-align:left}
   .cta .btn{width:100%;background:var(--navy);color:#fff}
-  .cta .sub{font-size:11.5px;color:var(--sub);margin-top:10px}
+  .cta .sub{font-size:13px;color:var(--sub);margin-top:10px}
 
-  .foot{font-size:11.5px;color:var(--sub);text-align:center;margin-top:26px;line-height:1.8}
-  .again{display:block;margin:16px auto 0;background:none;border:none;color:var(--sub);text-decoration:underline;font:inherit;font-size:13px;cursor:pointer;padding:8px}
-  .shot{font-size:12px;color:var(--sub);text-align:center;margin-top:12px}
-
-  @media (min-width:700px){
-    .wrap{padding-top:40px}
-    .hero h1{font-size:28px}
-  }
+  .assume{margin-top:16px;font-size:13px;color:var(--sub)}
+  .assume summary{cursor:pointer;padding:6px 0}
+  .assume ul{padding-left:1.2em;margin-top:4px}
+  .foot{font-size:13px;color:var(--sub);text-align:center;margin-top:26px;line-height:1.8}
+  .again{display:block;margin:12px auto 0;background:none;border:none;color:var(--sub);text-decoration:underline;font:inherit;font-size:14px;cursor:pointer;padding:10px;min-height:44px}
+  .shot{font-size:13px;color:var(--sub);text-align:center;margin-top:12px}
+  .nw{white-space:nowrap}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brand">AI業務自動化診断<span id="creditTop"></span></div>
+    <div class="brand">AI人手診断</div>
     <div class="step-count" id="stepCount"></div>
   </header>
-  <div class="progress" id="progressWrap"><i id="progress"></i></div>
+  <div class="progress"><i id="progress"></i></div>
 
-  <!-- intro -->
   <section class="screen active" id="s-intro">
     <div class="hero">
-      <div class="kicker">AI BUSINESS CHECK</div>
-      <h1>御社の仕事のうち、<br>どれだけをAIに任せられるか。</h1>
-      <p>8つの質問に答えるだけで、AIで自動化できそうな業務と、浮く時間・金額の目安がわかります。</p>
-      <div class="meta"><span>約3分</span><span>全8問</span><span>登録不要</span></div>
+      <div class="kicker">AI顧問による業務診断</div>
+      <h1>御社の手作業は、<br><b>何人分</b>ですか？</h1>
+      <p>業務ごとの作業時間を選ぶだけで、いまの手作業が何人分か、AIに任せると<b class="nw">何人分の時間が空くか</b>がわかります。</p>
+      <div class="meta"><span>約1分</span><span>全8問</span><span>タップだけ</span><span>登録不要</span></div>
     </div>
     <button class="btn btn-start" id="startBtn">診断をはじめる</button>
     <p class="note-small">お名前や連絡先は入力しません。結果は目安の試算です。</p>
   </section>
 
-  <!-- questions are rendered here -->
   <section class="screen" id="s-q"></section>
-
-  <!-- result -->
   <section class="screen" id="s-result"></section>
 
   <p class="foot" id="foot"></p>
 </div>
 
 <script>
+{
 /* ===================== 質問 ===================== */
-const QUESTIONS = [
-  { id:"industry", title:"業種を教えてください", type:"single", options:[
-    ["kensetsu","建設・製造"],["kouri","小売・EC"],["inshoku","飲食"],["iryo","医療・介護"],
-    ["shigyo","士業・コンサル"],["service","サービス"],["other","その他"]]},
-  { id:"size", title:"従業員数は？", type:"single", options:[
-    ["s1","1〜5名"],["s2","6〜20名"],["s3","21〜50名"],["s4","51名以上"]]},
-  { id:"tasks", title:"時間を取られている業務は？", help:"当てはまるものをすべて選んでください", type:"multi", options:[
-    ["jimu","見積・請求・発注などの事務"],["saiyo","求人・採用の対応（応募連絡・面接調整）"],["mail","メール・問い合わせ対応"],["sns","SNS・集客の発信"],
-    ["shift","シフト・勤怠"],["zaiko","在庫管理"],["gijiroku","議事録・報告書づくり"],
-    ["keiri","経理・領収書処理"],["other","その他"]]},
-  { id:"hours", title:"その業務に、チーム全体で月だいたい何時間かかっていますか？", help:"ざっくりで大丈夫です", type:"single", options:[
-    ["h20","〜20時間"],["h35","20〜50時間"],["h75","50〜100時間"],["h120","100時間以上"]]},
-  { id:"method", title:"いまのやり方は？", type:"single", options:[
-    ["paper","紙・手書き中心"],["excel","Excel・スプレッドシート"],["soft","専用ソフト・クラウド"],["line","LINEやメールで回している"]]},
-  { id:"repeat", title:"同じ作業の繰り返し感は？", type:"single", options:[
-    ["same","ほぼ毎回同じ"],["half","半分くらい同じ"],["vary","毎回バラバラ"]]},
-  { id:"ai", title:"AIの利用経験は？", type:"single", options:[
-    ["none","使ったことがない"],["little","ChatGPTなどを少し"],["daily","日常的に使っている"]]},
-  { id:"pain", title:"一番困っていることは？", type:"single", options:[
-    ["staff","人手不足"],["hire","採用がうまくいかない"],["overtime","残業が多い"],["leads","集客が弱い"],["mistake","ミス・漏れが多い"],["person","属人化している"]]}
+const WEEK_OPTS = [
+  ["w0","ほぼない",0],
+  ["w3","週5時間まで","1日1時間弱",3],
+  ["w8","週5〜10時間","1日1〜2時間",7.5],
+  ["w15","週10〜20時間","1日2〜4時間",15],
+  ["w30","週20〜40時間","ほぼ1人がかり",30],
+  ["w45","週40時間以上","1人以上がかり",45]
+].map(o => o.length === 3 ? [o[0],o[1],"",o[2]] : o);
+const WEEK_H = Object.fromEntries(WEEK_OPTS.map(o=>[o[0],o[3]]));
+
+// rate: [控えめ, 標準] … AIと自動化で減らせる割合
+const TASKS = [
+  { id:"jutyu",  name:"受発注・見積・請求",       ex:"見積書・発注書・請求書の作成、システムやExcelへの転記", rate:[0.40,0.60] },
+  { id:"toiawase", name:"電話・メールの問い合わせ対応", ex:"よくある質問への返信、取り次ぎ、日程の連絡",         rate:[0.30,0.50] },
+  { id:"nippo",  name:"日報・報告書・議事録",       ex:"日報や報告書の作成、会議や打合せの記録",               rate:[0.50,0.70] },
+  { id:"data",   name:"データ入力・集計",           ex:"紙からの入力、Excelの集計、月次の数字まとめ",           rate:[0.50,0.70] },
+  { id:"saiyo",  name:"求人・採用の対応",           ex:"求人文づくり、応募者への連絡、面接の日程調整",           rate:[0.30,0.50] }
 ];
 
-/* ===================== 診断ロジック ===================== */
-const HOURS_REP = { h20:20, h35:35, h75:75, h120:120 };
-const TASKS = {
-  jimu:     { name:"見積・請求・発注の事務・転記", rate:0.70 },
-  saiyo:    { name:"求人・採用の対応",             rate:0.50 },
-  gijiroku: { name:"議事録・報告書づくり",         rate:0.80 },
-  mail:     { name:"問い合わせの一次対応",         rate:0.50 },
-  sns:      { name:"SNS発信の下書き",              rate:0.60 },
-  keiri:    { name:"経理・領収書処理",             rate:0.70 },
-  shift:    { name:"シフト作成",                   rate:0.50 },
-  zaiko:    { name:"在庫管理・発注",               rate:0.40 },
-  other:    { name:"その他の定型業務",             rate:0.50 }
-};
+const QUESTIONS = [
+  { id:"industry", title:"業種を教えてください", options:[
+    ["kensetsu","建設・製造"],["kouri","小売・卸・EC"],["inshoku","飲食"],["iryo","医療・介護"],
+    ["shigyo","士業・コンサル"],["service","サービス"],["other","その他"]]},
+  { id:"staff", title:"次の質問の作業に関わっている人は、社内で何人くらいですか？", help:"事務の方に加えて、日報を書く現場の方なども含めてざっくりで", options:[
+    ["p1","1〜2人"],["p4","3〜5人"],["p8","6〜10人"],["p15","11〜20人"],["p25","21人以上"]]},
+  ...TASKS.map((t,i) => ({ id:t.id, task:t, title:`「${t.name}」に、会社全体で週に何時間くらいかかっていますか？`, ex:t.ex,
+    help:"担当者全員の時間を合わせた、ざっくりの時間で", options:WEEK_OPTS.map(o=>[o[0],o[1],o[2]]) })),
+  { id:"pain", title:"いま一番困っていることは？", options:[
+    ["hire","採用がうまくいかない・人が来ない"],["staff","人手が足りない"],["overtime","残業が多い"],
+    ["person","特定の人しかできない仕事がある"],["mistake","ミス・漏れが多い"]]}
+];
+const STAFF_N = { p1:1.5, p4:4, p8:8, p15:15, p25:25 };
 
-function calc(answers){
-  const total = HOURS_REP[answers.hours];
-  const tasks = answers.tasks;
-  const share = total / tasks.length;
-  const items = tasks.map(k => ({ key:k, hours: share * TASKS[k].rate }));
-  const monthly = items.reduce((s,i)=>s+i.hours,0);
-  const yearlyYen = monthly * CONFIG.hourlyWage * 12;
-  return { monthly, yearlyYen, items };
+/* ===================== 計算 ===================== */
+function calc(a){
+  const C = CONFIG;
+  let items = TASKS.map(t => {
+    const monthly = WEEK_H[a[t.id]] * C.weeksPerMonth;
+    return { t, monthly, lo: monthly * t.rate[0], hi: monthly * t.rate[1] };
+  });
+  let total = items.reduce((s,i)=>s+i.monthly,0);
+  // 関わる人数の総労働時間を超えないように調整
+  const cap = STAFF_N[a.staff] * C.hoursPerPerson;
+  let capped = false;
+  if(total > cap){
+    const k = cap / total; capped = true;
+    items = items.map(i => ({ ...i, monthly:i.monthly*k, lo:i.lo*k, hi:i.hi*k }));
+    total = cap;
+  }
+  const lo = items.reduce((s,i)=>s+i.lo,0), hi = items.reduce((s,i)=>s+i.hi,0);
+  const P = C.hoursPerPerson;
+  return {
+    items, capped, total, lo, hi,
+    totalP: total/P, loP: lo/P, hiP: hi/P,
+    loYen: lo*12*C.hourlyWage, hiYen: hi*12*C.hourlyWage
+  };
+}
+window.__shindan = { calc, CONFIG };
+
+/* ===================== 文言 ===================== */
+const EX = {
+  jutyu:{ _:"見積・請求・発注書をひな形から下書きし、システム間の転記を自動に。担当者は確認するだけ",
+    kensetsu:"過去の案件から見積書・発注書を下書きし、担当者は確認するだけに",
+    kouri:"受注から出荷指示・請求書までの転記を自動に",
+    inshoku:"仕入れ先への発注書・請求書をひな形から自動で作成" },
+  toiawase:{ _:"よくある問い合わせにAIが返信の下書きを用意。人は確認して送るだけ",
+    iryo:"見学・利用の問い合わせに、AIが返信の下書きを用意",
+    inshoku:"予約・営業時間などのよくある質問に、AIが返信の下書きを用意" },
+  nippo:{ _:"会議や打合せの録音から、議事録と次にやることを自動で整理",
+    kensetsu:"現場の日報や打合せを音声から文章にして、報告書の形に整える",
+    iryo:"申し送りや会議の内容を文章にし、職員は確認と修正だけに",
+    shigyo:"面談の録音から、議事録と次にやることを自動で整理" },
+  data:{ _:"紙や写真の読み取りと、Excelの集計・月次のまとめを自動に",
+    kouri:"売上・仕入れのデータを集計し、月次の数字を自動でまとめる" },
+  saiyo:{ _:"求人文の下書き、応募者への連絡、面接の日程調整をAIが受け持ち、人は会って決めることに集中" }
+};
+const PAIN = {
+  hire:["採用がうまくいかない","採用を待つ前に、今いる人の手作業を減らして「採用しなくても回る」形を先につくります。"],
+  staff:["人手が足りない","人を増やす前に、今いる人の時間を空けるところから始めます。"],
+  overtime:["残業が多い","時間のかかっている作業から順に、AIに任せる範囲を決めて残業を減らします。"],
+  person:["特定の人しかできない仕事がある","やり方を言葉にしてAIに渡すこと自体が、仕事の見える化と引き継ぎになります。"],
+  mistake:["ミス・漏れが多い","転記や確認を仕組みにすると、人の注意力に頼る部分が減ります。"]
+};
+function verdict(r){
+  if(r.hiP >= 1.5) return `うまく進めば<b>1.5人分以上</b>。採用1〜2人分の仕事を、人を増やさずに回せる可能性がある規模です。`;
+  if(r.hiP >= 0.8) return `<b>ほぼ1人分</b>。次の採用を1人見送れるかもしれない規模です。`;
+  if(r.hiP >= 0.3) return `<b>パート1人分</b>前後。まずは残業や兼務の負担を減らせる規模です。`;
+  return `いまは手作業が少なめです。<b>1人あたりの残業</b>を減らすところから始められます。`;
 }
 
-/* ===================== 業種×業務の具体例 ===================== */
-const EXAMPLES = {
-  inshoku:{
-    shift:"シフト希望の回収と下書きはAIが作り、店長は調整だけに",
-    keiri:"レシートや仕入れ伝票を写真で読み取り、仕訳の下書きまでを自動に",
-    sns:"今日のおすすめや仕込みの様子から、投稿文の下書きをAIが用意",
-    zaiko:"仕入れの記録から、発注量の目安をAIが下書き",
-    mail:"予約・営業時間などのよくある質問に、AIが返信の下書きを用意",
-    jimu:"仕入れ先への発注書・請求書をひな形から自動で作成"
-  },
-  kensetsu:{
-    jimu:"過去の案件データから見積書・発注書を下書きし、担当者は確認だけに",
-    gijiroku:"現場の日報や打合せを音声から文章に起こし、報告書の形に整える",
-    zaiko:"資材の在庫と発注点を一覧にし、発注が必要なものをお知らせ",
-    shift:"職人・現場の配置表の下書きをAIが作成",
-    keiri:"領収書を写真で読み取り、現場ごとの経費に振り分け",
-    mail:"問い合わせ内容を整理し、見積依頼への返信の下書きを用意"
-  },
-  kouri:{
-    sns:"商品情報から、商品ページの説明文やSNS投稿の下書きをAIが作成",
-    zaiko:"在庫と売れ行きから、発注が必要な商品をリストに",
-    mail:"注文・配送のよくある問い合わせに、AIが返信の下書きを用意",
-    jimu:"受注から出荷指示・請求書までの転記を自動に",
-    keiri:"売上・仕入れのデータを集計し、月次の数字を自動でまとめる"
-  },
-  iryo:{
-    shift:"職員の希望と資格の条件を踏まえて、シフト表の下書きをAIが作成",
-    gijiroku:"申し送りや会議の内容を文章化し、職員は確認と修正だけに",
-    mail:"見学・利用の問い合わせに、AIが返信の下書きを用意",
-    jimu:"請求や各種書類の転記作業をまとめて自動に",
-    keiri:"領収書・経費の入力を写真の読み取りから下書き"
-  },
-  shigyo:{
-    gijiroku:"面談の録音から、議事録と次にやることを自動で整理",
-    jimu:"見積・請求・契約書のひな形づくりと転記を自動に",
-    mail:"問い合わせを内容ごとに分け、返信の下書きを用意",
-    sns:"専門知識を、コラムや投稿の下書きに変換",
-    keiri:"顧問先ごとの経費や請求の集計を自動に"
-  },
-  service:{
-    mail:"予約・問い合わせの一次対応の下書きをAIが用意",
-    sns:"お客様の声や施工・施術事例から、投稿の下書きをAIが作成",
-    shift:"スタッフの希望からシフト表の下書きを自動で作成",
-    jimu:"見積・請求書をひな形から自動で作成",
-    gijiroku:"ミーティングの内容を記録し、やることリストに整理"
-  }
-};
-const GENERIC = {
-  saiyo:"求人文の下書き、応募者への連絡、面接の日程調整をAIが下書きし、人は会って決めることに集中",
-  jimu:"見積・請求・発注書の作成や、システム間の転記をAIと自動化で肩代わり",
-  mail:"よくある問い合わせにAIが返信の下書きを用意し、人は確認して送るだけに",
-  sns:"日々の出来事や商品情報から、投稿文の下書きをAIが作成",
-  shift:"希望の回収とシフト表の下書きをAIが作り、人は最終調整だけに",
-  zaiko:"在庫の数字を一か所にまとめ、発注が必要なものを知らせる仕組みに",
-  gijiroku:"会議や打合せの録音から、議事録と次にやることを自動で整理",
-  keiri:"領収書を写真で読み取り、経費入力の下書きまでを自動に",
-  other:"毎回同じ手順の作業を洗い出し、AIと自動化で任せられる部分を切り出す"
-};
-// 業種的に相性の良い業務（選択が3つ未満のときの補足用）
-const INDUSTRY_PICK = {
-  inshoku:["shift","keiri","sns"], kensetsu:["jimu","gijiroku","zaiko"], kouri:["sns","zaiko","mail"],
-  iryo:["shift","gijiroku","jimu"], shigyo:["gijiroku","jimu","mail"], service:["mail","sns","jimu"],
-  other:["jimu","gijiroku","mail"]
-};
-const FUTURE = {
-  inshoku:"浮いた時間を、新メニューの開発やお客様との会話、スタッフの育成に回せます。",
-  kensetsu:"事務に追われる時間が減り、現場の段取りや次の受注に向けた提案に時間を使えます。",
-  kouri:"商品選びや売場・ページづくりなど、売上をつくる仕事に集中できます。",
-  iryo:"書類に向かう時間を減らし、利用者・患者さんと向き合う時間を取り戻せます。",
-  shigyo:"作業ではなく、顧客への提案や判断といった専門性が活きる仕事に時間を使えます。",
-  service:"お客様への対応やサービスの質を上げる工夫に、時間を回せます。",
-  other:"社長やスタッフが、人にしかできない仕事に集中できるようになります。"
-};
-const C_METHOD = {
-  paper:"紙・手書きが中心の業務は、まずデジタルにするだけでも効果が出やすく、伸びしろが大きい状態です。",
-  excel:"Excel・スプレッドシートで管理できているので、AIとつなぐ土台がすでにあります。転記や集計から始めやすい状態です。",
-  soft:"専用ソフトがある業務は、そのソフトの前後にある手作業（転記・確認・連絡）をAIに任せる形が中心になります。",
-  line:"LINEやメールに情報が散らばっている状態です。情報を一か所に集めるだけでも、探す・確認する時間が減ります。"
-};
-const C_REPEAT = {
-  same:"ほぼ毎回同じ作業は、AIや自動化と最も相性の良いタイプです。",
-  half:"決まった部分と判断が要る部分を分けると、決まった半分から任せていけます。",
-  vary:"毎回バラバラな業務は、まず「型」をつくるところから。型ができると任せられる範囲が広がります。"
-};
-const C_AI = {
-  none:"AIを使ったことがなくても大丈夫です。最初は1つの業務・1つの使い方から始めます。",
-  little:"ChatGPTなどを少し使った経験があれば、業務に組み込むまでの距離は近いです。",
-  daily:"個人での活用から、チーム・会社の仕組みにしていく段階です。"
-};
-const C_PAIN = {
-  staff:["人手不足","人を増やす前に、今いる人の時間を空けるところから考えます。"],
-  hire:["採用がうまくいかない","求人文づくりや応募への連絡など、採用の手間をAIに任せて、面接や見極めに時間を使えるようにします。"],
-  overtime:["残業が多い","時間のかかっている作業から順に、AIに任せる範囲を決めていきます。"],
-  leads:["集客が弱い","発信の下書きをAIが担うと、「続かない」を「続けられる」に変えやすくなります。"],
-  mistake:["ミス・漏れが多い","転記や確認を仕組みにすると、人の注意力に頼る部分が減ります。"],
-  person:["属人化している","やり方を言葉にしてAIに渡すこと自体が、業務の見える化になります。"]
-};
-
-/* ===================== 画面制御 ===================== */
-const state = { i:0, answers:{ tasks:[] } };
+/* ===================== 画面 ===================== */
+const state = { i:0, a:{} };
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f1 = x => (Math.round(x*10)/10).toFixed(1);
+const man = y => Math.round(y/100000)*10; // 10万円単位
+const hr = h => Math.round(h);
+
+const PERSON = c => `<svg viewBox="0 0 26 34" aria-hidden="true"><circle cx="13" cy="8" r="6.5" fill="${c}"/><path d="M1 34v-6c0-6.6 5.4-12 12-12s12 5.4 12 12v6z" fill="${c}"/></svg>`;
+function people(lo, hi, base, cLo, cHi){
+  const n = Math.min(Math.ceil(Math.max(hi, 0.01)), 12);
+  let s = "";
+  for(let i=0;i<n;i++){
+    const l = Math.max(0, Math.min(1, lo - i)), h = Math.max(0, Math.min(1, hi - i));
+    s += `<span class="pp">${PERSON(base)}<span class="clip" style="width:${h*100}%">${PERSON(cHi)}</span><span class="clip" style="width:${l*100}%">${PERSON(cLo)}</span></span>`;
+  }
+  return `<div class="prow" role="img" aria-label="約${f1(lo)}〜${f1(hi)}人分">${s}</div>`;
+}
 
 function show(id){
   document.querySelectorAll(".screen").forEach(el=>el.classList.remove("active"));
   $(id).classList.add("active");
-  window.scrollTo({top:0, behavior:"instant" in window ? "instant" : "auto"});
+  window.scrollTo(0,0);
 }
 function setProgress(){
   const n = QUESTIONS.length;
   const inQ = $("#s-q").classList.contains("active");
   const done = $("#s-result").classList.contains("active");
-  $("#progress").style.width = done ? "100%" : inQ ? ((state.i)/n*100)+"%" : "0";
+  $("#progress").style.width = done ? "100%" : inQ ? (state.i/n*100)+"%" : "0";
   $("#stepCount").textContent = inQ ? `${state.i+1} / ${n}` : done ? "診断結果" : "";
 }
 
 function renderQ(){
   const q = QUESTIONS[state.i];
-  const multi = q.type === "multi";
-  const cur = state.answers[q.id];
-  const html = `
-    <div class="q-label">Q${state.i+1}</div>
+  const cur = state.a[q.id];
+  const label = q.task ? `業務 ${TASKS.indexOf(q.task)+1} / ${TASKS.length}` : `Q${state.i+1}`;
+  $("#s-q").innerHTML = `
+    <div class="q-label">${label}</div>
     <h2 class="q-title">${esc(q.title)}</h2>
     ${q.help ? `<p class="q-help">${esc(q.help)}</p>` : `<div style="height:10px"></div>`}
-    <div class="options" role="${multi?'group':'radiogroup'}">
-      ${q.options.map(([v,l])=>{
-        const sel = multi ? cur.includes(v) : cur === v;
-        return `<button type="button" class="opt ${multi?'multi':''} ${sel?'selected':''}" data-v="${v}" aria-pressed="${sel}">
-          <span class="mark"></span><span>${esc(l)}</span></button>`;
-      }).join("")}
+    ${q.ex ? `<p class="q-ex">例：${esc(q.ex)}</p>` : ""}
+    <div class="options" role="radiogroup">
+      ${q.options.map(([v,l,sub])=>`<button type="button" class="opt ${cur===v?'selected':''}" data-v="${v}" role="radio" aria-checked="${cur===v}">
+        <span class="mark"></span><span class="lab">${esc(l)}</span>${sub?`<span class="sub">${esc(sub)}</span>`:""}</button>`).join("")}
     </div>
-    <div class="nav">
-      ${state.i>0 ? `<button type="button" class="btn btn-ghost" id="backBtn">戻る</button>` : ""}
-      ${multi ? `<button type="button" class="btn btn-primary" id="nextBtn" ${cur.length?'':'disabled'}>次へ</button>` : ""}
-    </div>`;
-  $("#s-q").innerHTML = html;
+    ${state.i>0 ? `<div class="nav"><button type="button" class="btn btn-ghost" id="backBtn">戻る</button></div>` : ""}`;
   $("#s-q").querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>pick(q,b.dataset.v)));
-  const back = $("#backBtn"); if(back) back.addEventListener("click",()=>{ state.i--; renderQ(); setProgress(); });
-  const next = $("#nextBtn"); if(next) next.addEventListener("click",advance);
+  const back = $("#backBtn"); if(back) back.addEventListener("click",()=>{ state.i--; renderQ(); });
   setProgress();
 }
-
 function pick(q,v){
-  if(q.type === "multi"){
-    const arr = state.answers.tasks;
-    const idx = arr.indexOf(v);
-    idx >= 0 ? arr.splice(idx,1) : arr.push(v);
-    renderQ();
-  } else {
-    if(state.busy) return;
-    state.busy = true;
-    state.answers[q.id] = v;
-    renderQ();
-    setTimeout(()=>{ state.busy = false; advance(); }, 180);
-  }
+  if(state.busy) return;
+  state.busy = true;
+  state.a[q.id] = v;
+  renderQ();
+  setTimeout(()=>{ state.busy = false; state.i < QUESTIONS.length-1 ? (state.i++, renderQ()) : renderResult(); }, 180);
 }
-function advance(){
-  if(state.i < QUESTIONS.length-1){ state.i++; renderQ(); }
-  else { renderResult(); }
-}
-
-function fmtHours(h){ return Math.round(h); }
-function fmtMan(yen){ return Math.round(yen/10000); }
 
 function renderResult(){
-  const a = state.answers;
-  const r = calc(a);
-  const ind = a.industry;
-  const ex = k => (EXAMPLES[ind] && EXAMPLES[ind][k]) || GENERIC[k];
+  const a = state.a, r = calc(a), ind = a.industry;
+  const ex = id => EX[id][ind] || EX[id]._;
+  const maxM = Math.max(...r.items.map(i=>i.monthly), 1);
+  const rows = r.items.slice().sort((x,y)=>y.hi-x.hi).map(i => i.monthly < 1 ? "" : `
+    <li><div class="t"><span>${esc(i.t.name)}</span><span class="h">月${hr(i.monthly)}h → 空く ${hr(i.lo)}〜${hr(i.hi)}h</span></div>
+      <div class="bar"><i class="all" style="width:${i.monthly/maxM*100}%"></i><i class="hi" style="width:${i.hi/maxM*100}%"></i><i class="lo" style="width:${i.lo/maxM*100}%"></i></div>
+      <div class="d">${esc(ex(i.t.id))}</div></li>`).join("");
+  const staffLabel = QUESTIONS[1].options.find(o=>o[0]===a.staff)[1];
+  const C = CONFIG;
+  const ctaInner = C.ctaUrl && C.ctaUrl !== "#"
+    ? `<a class="btn" href="${esc(C.ctaUrl)}" ${C.ctaNewTab ? 'target="_blank" rel="noopener"' : ""}>${esc(C.ctaButton)}</a><p class="sub">${esc(C.ctaSub)}</p>`
+    : `<p class="sub">${esc(C.ctaNoUrlText)}</p>`;
 
-  // TOP3：削減時間の大きい順（同率なら自動化率→選択順）
-  const sorted = r.items.slice().sort((x,y)=> y.hours - x.hours);
-  const top = sorted.slice(0,3);
-  let extras = [];
-  if(top.length < 3){
-    extras = INDUSTRY_PICK[ind].filter(k=>!a.tasks.includes(k)).slice(0, 3-top.length);
-  }
-  const topHtml = top.map(i=>`
-      <li><div class="t"><span>${esc(TASKS[i.key].name)}</span><span class="h">月 約${fmtHours(i.hours)}時間</span></div>
-      <div class="d">${esc(ex(i.key))}</div></li>`).join("")
-    + extras.map(k=>`
-      <li class="extra"><div class="t"><span>${esc(TASKS[k].name)}</span><span class="h">業種的に相性◎</span></div>
-      <div class="d">${esc(ex(k))}</div></li>`).join("");
-
-  const c = CONFIG.consultation[CONFIG.consultationType] || CONFIG.consultation.free;
-  const p = CONFIG.pricing;
-  const tax = p.taxNote || "";
-
-  $("#s-result").innerHTML = `
+  $("#s-result").innerHTML = r.total < 1 ? `
+    <div class="res-head"><div class="kicker">診断結果</div>
+      <div class="res-block"><div class="big">選んだ業務には、手作業の時間がほとんどありません。</div>
+      <div class="verdict">ほかに時間を取られている仕事があれば、個別相談で一緒に洗い出します。</div></div></div>
+    <div class="cta"><span class="badge">${esc(C.ctaBadge)}</span><h3>${esc(C.ctaHeading)}</h3><p class="cn">${esc(C.ctaNote)}</p>${ctaInner}</div>
+    <button type="button" class="again" id="againBtn">もう一度診断する</button>` : `
     <div class="res-head">
       <div class="kicker">診断結果</div>
-      <h2>御社では、<span class="nw">月に約<b>${fmtHours(r.monthly)}</b>時間</span>・<span class="nw">年間約<b>${fmtMan(r.yearlyYen)}</b>万円分</span>の仕事がAIに任せられます</h2>
-      <p class="disc">※${esc(CONFIG.disclaimer)}時給${CONFIG.hourlyWage.toLocaleString()}円で換算した目安です。</p>
+      <div class="res-block">
+        <div class="lbl">いまの手作業</div>
+        <div class="big">月 約${hr(r.total)}時間 ＝ <span class="nw">約<b>${f1(r.totalP)}</b>人分</span></div>
+        ${people(r.totalP, r.totalP, "rgba(255,255,255,.18)", "#ffffff", "#ffffff")}
+      </div>
+      <div class="res-block free">
+        <div class="lbl">AI顧問と進めると、空く時間</div>
+        <div class="big"><span class="nw">約<b>${f1(r.loP)}〜${f1(r.hiP)}</b>人分</span></div>
+        ${people(r.loP, r.hiP, "rgba(255,255,255,.18)", "#f0d39c", "rgba(240,211,156,.45)")}
+        <div class="yen">人件費にすると <span class="nw">年間 約<b>${man(r.loYen)}〜${man(r.hiYen)}</b>万円分</span></div>
+      </div>
+      <div class="verdict">${verdict(r)}${r.hiP >= 0.8 ? "<br>採用せずに回せる人数の目安です。" : ""}</div>
     </div>
 
     <div class="card">
-      <h3>自動化できる業務 <span class="n">TOP${top.length + extras.length}</span></h3>
-      <ul class="top3">${topHtml}</ul>
+      <h3>業務ごとの内訳</h3>
+      <div class="legend"><span style="--c:#d3d9e4">いまの時間</span><span style="--c:var(--accent)">控えめに見て空く</span><span style="--c:#e6cf9f">うまく進めば空く</span></div>
+      <ul class="rows">${rows}</ul>
     </div>
 
     <div class="card">
-      <h3>御社の状況から見えること</h3>
-      <ul class="comments">
-        <li><b>一番の困りごと：${esc(C_PAIN[a.pain][0])}</b>${esc(C_PAIN[a.pain][1])}</li>
-        <li><b>いまのやり方</b>${esc(C_METHOD[a.method])}</li>
-        <li><b>作業の繰り返し感</b>${esc(C_REPEAT[a.repeat])}</li>
-        <li><b>AIの利用経験</b>${esc(C_AI[a.ai])}</li>
-      </ul>
+      <h3>御社の状況から</h3>
+      <p class="comment"><b>一番の困りごと：${esc(PAIN[a.pain][0])}</b>${esc(PAIN[a.pain][1])}</p>
     </div>
 
     <div class="card">
-      <h3>時間が空いたら</h3>
-      <p class="future">${esc(FUTURE[ind])}</p>
-    </div>
-
-    <div class="card">
-      <h3>進め方（3ステップ）</h3>
+      <h3>進め方</h3>
       <ol class="road">
-        <li><div class="t">業務の棚卸し</div><div class="d">どの業務に、誰が、どれだけ時間を使っているかを一緒に整理し、最初に任せる業務を決めます。</div></li>
-        <li><div class="t">小さく初期構築</div><div class="d">効果の大きい1〜2業務から、AIと自動化の仕組みをつくります。</div>
-          ${p.show ? `<div class="p">${esc(p.initial.label)}：${esc(p.initial.price)}${esc(tax)}・${esc(p.initial.note)}</div>` : ""}</li>
-        <li><div class="t">月額の伴走で定着</div><div class="d">使いながら直し、社内で回る状態になるまで並走します。</div>
-          ${p.show ? `<div class="p">${esc(p.monthly.label)}：月${esc(p.monthly.price)}${esc(tax)}・${esc(p.monthly.note)}</div>` : ""}</li>
+        <li><div class="t">業務の棚卸し</div><div class="d">どの作業に、誰が、どれだけ時間を使っているかを一緒に整理し、最初に任せる作業を決めます。</div></li>
+        <li><div class="t">効果の大きい1〜2業務から仕組みづくり</div><div class="d">AIと自動化の仕組みを、小さく作って試します。</div></li>
+        <li><div class="t">月々の伴走で定着</div><div class="d">使いながら直し、社内で回る状態になるまで並走します。</div></li>
       </ol>
-      <p class="boundary">この診断でわかるのは「目安」までです。どの業務から・どの順番で・どの道具で進めるかは、御社の業務を見てから個別に設計します。</p>
     </div>
 
     <div class="cta">
-      <span class="badge">${esc(c.badge)}</span>
-      <h3>${esc(CONFIG.ctaHeading)}</h3>
-      <p class="cn"><b>${esc(c.name)}</b><br>${esc(c.note)}</p>
-      ${CONFIG.ctaUrl && CONFIG.ctaUrl !== "#"
-        ? `<a class="btn" id="ctaBtn" href="${esc(CONFIG.ctaUrl)}" ${CONFIG.ctaNewTab ? 'target="_blank" rel="noopener"' : ""}>${esc(CONFIG.ctaButton)}</a>
-      <p class="sub">${esc(CONFIG.ctaSub)}</p>`
-        : `<p class="sub">${esc(CONFIG.ctaNoUrlText)}</p>`}
+      <span class="badge">${esc(C.ctaBadge)}</span>
+      <h3>${esc(C.ctaHeading)}</h3>
+      <p class="cn">${esc(C.ctaNote)}</p>
+      ${ctaInner}
     </div>
     <p class="shot">この画面はスクリーンショットで保存できます</p>
-    <button type="button" class="again" id="againBtn">もう一度診断する</button>
-  `;
-  $("#againBtn").addEventListener("click",()=>{ state.i=0; state.answers={tasks:[]}; show("#s-intro"); setProgress(); });
+
+    <details class="assume">
+      <summary>試算の前提</summary>
+      <ul>
+        <li>1人分＝月${C.hoursPerPerson}時間（1日8時間×20日）で換算しています。</li>
+        <li>月の時間は、選んだ週の時間×${C.weeksPerMonth}で計算しています。</li>
+        <li>空く時間は、業務ごとに30〜70%の範囲で控えめに見積もった幅です。</li>
+        <li>人件費は時給${C.hourlyWage.toLocaleString()}円で換算しています（社会保険料などは含みません）。</li>
+        ${r.capped ? `<li>選んだ時間が、関わる人数（${esc(staffLabel)}）の勤務時間を超えたため、人数に合わせて調整しました。</li>` : ""}
+        <li>簡易試算です。実際の効果は、業務の中身を見てから個別に試算します。</li>
+      </ul>
+    </details>
+    <button type="button" class="again" id="againBtn">もう一度診断する</button>`;
+  $("#againBtn").addEventListener("click",()=>{ state.i=0; state.a={}; show("#s-intro"); setProgress(); });
   show("#s-result");
   setProgress();
 }
 
-/* ===================== 起動 ===================== */
-$("#creditTop").textContent = "";
 $("#foot").textContent = CONFIG.credit;
 $("#startBtn").addEventListener("click",()=>{ state.i=0; renderQ(); show("#s-q"); setProgress(); });
 setProgress();
-
-// 検証用（コンソールから calc を呼べるように）
-window.__shindan = { calc, CONFIG };
+}
 </script>
 </body>
 </html>
